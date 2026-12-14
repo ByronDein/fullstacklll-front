@@ -17,7 +17,11 @@ export class ForoMemoriaRepository extends ForoRepository {
   readonly temas = this.listaTemas.asReadonly();
   readonly comentarios = this.listaComentarios.asReadonly();
 
-  crearTema(datos: { titulo: string; contenido: string; autorId: number; categoriaId: number }): Tema {
+  async cargar(): Promise<void> {
+    // los datos ya estan en memoria
+  }
+
+  async crearTema(datos: { titulo: string; contenido: string; autorId: number; categoriaId: number }): Promise<Tema> {
     const nuevo: Tema = {
       id: this.siguienteIdTema++,
       titulo: datos.titulo.trim(),
@@ -32,19 +36,19 @@ export class ForoMemoriaRepository extends ForoRepository {
     return nuevo;
   }
 
-  eliminarTema(id: number): void {
+  async eliminarTema(id: number): Promise<void> {
     this.listaTemas.update((lista) => lista.filter((t) => t.id !== id));
     // al borrar un tema tambien se borran sus comentarios
     this.listaComentarios.update((lista) => lista.filter((c) => c.temaId !== id));
   }
 
-  moderarTema(id: number, baneado: boolean, motivo: string): void {
+  async moderarTema(id: number, baneado: boolean, motivo: string): Promise<void> {
     this.listaTemas.update((lista) =>
       lista.map((t) => (t.id === id ? { ...t, baneado, motivoBan: baneado ? motivo.trim() : '' } : t)),
     );
   }
 
-  crearComentario(datos: { temaId: number; autorId: number; contenido: string }): Comentario {
+  async crearComentario(datos: { temaId: number; autorId: number; contenido: string }): Promise<Comentario> {
     const nuevo: Comentario = {
       id: this.siguienteIdComentario++,
       temaId: datos.temaId,
@@ -58,11 +62,11 @@ export class ForoMemoriaRepository extends ForoRepository {
     return nuevo;
   }
 
-  eliminarComentario(id: number): void {
+  async eliminarComentario(id: number): Promise<void> {
     this.listaComentarios.update((lista) => lista.filter((c) => c.id !== id));
   }
 
-  moderarComentario(id: number, baneado: boolean, motivo: string): void {
+  async moderarComentario(id: number, baneado: boolean, motivo: string): Promise<void> {
     this.listaComentarios.update((lista) =>
       lista.map((c) => (c.id === id ? { ...c, baneado, motivoBan: baneado ? motivo.trim() : '' } : c)),
     );

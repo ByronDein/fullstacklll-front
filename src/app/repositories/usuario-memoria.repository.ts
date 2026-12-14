@@ -11,6 +11,10 @@ export class UsuarioMemoriaRepository extends UsuarioRepository {
 
   readonly usuarios = this.lista.asReadonly();
 
+  async cargar(): Promise<void> {
+    // los datos ya estan en memoria
+  }
+
   buscarPorId(id: number): Usuario | undefined {
     return this.lista().find((u) => u.id === id);
   }
@@ -19,7 +23,21 @@ export class UsuarioMemoriaRepository extends UsuarioRepository {
     return this.lista().find((u) => u.correo.toLowerCase() === correo.trim().toLowerCase());
   }
 
-  crear(datos: { nombre: string; correo: string; clave: string; rol: RolNombre }): Usuario {
+  async autenticar(correo: string, clave: string): Promise<Usuario> {
+    const usuario = this.buscarPorCorreo(correo);
+    if (!usuario || usuario.clave !== clave) {
+      throw new Error('Correo o contraseña incorrectos');
+    }
+    if (!usuario.activo) {
+      throw new Error('Tu cuenta está desactivada. Contacta a un administrador');
+    }
+    return usuario;
+  }
+
+  async crear(datos: { nombre: string; correo: string; clave: string; rol: RolNombre }): Promise<Usuario> {
+    if (this.buscarPorCorreo(datos.correo)) {
+      throw new Error('Ya existe un usuario con ese correo');
+    }
     const nuevo: Usuario = {
       id: this.siguienteId++,
       nombre: datos.nombre.trim(),
@@ -34,11 +52,11 @@ export class UsuarioMemoriaRepository extends UsuarioRepository {
     return nuevo;
   }
 
-  actualizar(id: number, cambios: Partial<Usuario>): void {
+  async actualizar(id: number, cambios: Partial<Usuario>): Promise<void> {
     this.lista.update((lista) => lista.map((u) => (u.id === id ? { ...u, ...cambios, id } : u)));
   }
 
-  eliminar(id: number): void {
+  async eliminar(id: number): Promise<void> {
     this.lista.update((lista) => lista.filter((u) => u.id !== id));
   }
 }
