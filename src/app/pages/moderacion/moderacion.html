@@ -6,6 +6,12 @@
   <span class="badge text-bg-danger fs-6">{{ totalBaneados() }} contenidos baneados</span>
 </div>
 
+@if (error()) {
+  <div class="alert alert-danger py-2" role="alert">
+    <i class="bi bi-exclamation-triangle me-1"></i>{{ error() }}
+  </div>
+}
+
 <!-- Pestanas y filtro -->
 <div class="d-flex flex-column flex-md-row justify-content-between gap-3 mb-3">
   <ul class="nav nav-pills">

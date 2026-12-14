@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ForoRepository } from '../../repositories/foro.repository';
@@ -41,6 +41,8 @@ export class TemaDetalle {
       .sort((a, b) => a.fecha.getTime() - b.fecha.getTime()),
   );
 
+  protected readonly error = signal('');
+
   protected readonly formComentario = this.fb.group({
     contenido: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(500)]],
   });
@@ -55,30 +57,44 @@ export class TemaDetalle {
     return !!usuario && (usuario.id === autorId || usuario.rol === 'ADMIN');
   }
 
-  protected comentar(): void {
+  protected async comentar(): Promise<void> {
     const tema = this.tema();
     const usuario = this.auth.usuarioActual();
     if (this.formComentario.invalid || !tema || !usuario) {
       this.formComentario.markAllAsTouched();
       return;
     }
-    this.foro.crearComentario({
-      temaId: tema.id,
-      autorId: usuario.id,
-      contenido: this.formComentario.controls.contenido.value,
+    await this.ejecutar(async () => {
+      await this.foro.crearComentario({
+        temaId: tema.id,
+        autorId: usuario.id,
+        contenido: this.formComentario.controls.contenido.value,
+      });
+      this.formComentario.reset();
     });
-    this.formComentario.reset();
   }
 
-  protected borrarComentario(id: number): void {
-    this.foro.eliminarComentario(id);
+  protected async borrarComentario(id: number): Promise<void> {
+    await this.ejecutar(() => this.foro.eliminarComentario(id));
   }
 
-  protected borrarTema(): void {
+  protected async borrarTema(): Promise<void> {
     const tema = this.tema();
     if (tema) {
-      this.foro.eliminarTema(tema.id);
-      this.router.navigate(['/categoria', tema.categoriaId]);
+      await this.ejecutar(async () => {
+        await this.foro.eliminarTema(tema.id);
+        this.router.navigate(['/categoria', tema.categoriaId]);
+      });
+    }
+  }
+
+  // ejecuta una accion y muestra el error del servidor si falla
+  private async ejecutar(accion: () => Promise<void>): Promise<void> {
+    try {
+      await accion();
+      this.error.set('');
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : 'Ocurrió un error inesperado');
     }
   }
 }

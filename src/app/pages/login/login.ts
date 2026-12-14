@@ -34,13 +34,13 @@ export class Login {
     this.error.set('');
   }
 
-  protected ingresar(): void {
+  protected async ingresar(): Promise<void> {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
     const { correo, clave } = this.form.getRawValue();
-    const mensaje = this.auth.login(correo, clave);
+    const mensaje = await this.auth.login(correo, clave);
     if (mensaje) {
       this.error.set(mensaje);
       return;

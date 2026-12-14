@@ -50,13 +50,13 @@ export class Recuperar {
     this.paso.set(2);
   }
 
-  protected cambiarClave(): void {
+  protected async cambiarClave(): Promise<void> {
     if (this.formClave.invalid) {
       this.formClave.markAllAsTouched();
       return;
     }
     const { codigo, clave } = this.formClave.getRawValue();
-    const mensaje = this.auth.restablecerClave(this.formCorreo.controls.correo.value, codigo, clave);
+    const mensaje = await this.auth.restablecerClave(this.formCorreo.controls.correo.value, codigo, clave);
     if (mensaje) {
       this.error.set(mensaje);
       return;

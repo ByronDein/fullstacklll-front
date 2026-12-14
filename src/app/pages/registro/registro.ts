@@ -30,14 +30,19 @@ export class Registro {
   );
 
   protected readonly verClave = signal(false);
+  protected readonly error = signal('');
 
-  protected registrar(): void {
+  protected async registrar(): Promise<void> {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
     const { nombre, correo, clave } = this.form.getRawValue();
-    this.auth.registrar(nombre, correo, clave);
+    const mensaje = await this.auth.registrar(nombre, correo, clave);
+    if (mensaje) {
+      this.error.set(mensaje);
+      return;
+    }
     this.router.navigate(['/inicio']);
   }
 }

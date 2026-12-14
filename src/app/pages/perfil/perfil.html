@@ -34,6 +34,9 @@
         <div class="card-body p-4">
           <h2 class="h5 fw-bold mb-3">Datos personales</h2>
 
+          @if (errorPerfil()) {
+            <div class="alert alert-danger py-2" role="alert"><i class="bi bi-exclamation-triangle me-1"></i>{{ errorPerfil() }}</div>
+          }
           @if (mensajePerfil()) {
             <div class="alert alert-success py-2" role="status"><i class="bi bi-check-circle me-1"></i>{{ mensajePerfil() }}</div>
           }

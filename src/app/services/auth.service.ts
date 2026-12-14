@@ -4,6 +4,10 @@ import { UsuarioRepository } from '../repositories/usuario.repository';
 
 const CLAVE_SESION = 'foronova_sesion';
 
+function mensaje(error: unknown): string {
+  return error instanceof Error ? error.message : 'Ocurrió un error inesperado';
+}
+
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly repo = inject(UsuarioRepository);
@@ -30,22 +34,25 @@ export class AuthService {
   });
 
   // Devuelve un mensaje de error, o null si el login fue correcto
-  login(correo: string, clave: string): string | null {
-    const usuario = this.repo.buscarPorCorreo(correo);
-    if (!usuario || usuario.clave !== clave) {
-      return 'Correo o contraseña incorrectos';
+  async login(correo: string, clave: string): Promise<string | null> {
+    try {
+      const usuario = await this.repo.autenticar(correo, clave);
+      this.guardarSesion(usuario.id);
+      return null;
+    } catch (error) {
+      return mensaje(error);
     }
-    if (!usuario.activo) {
-      return 'Tu cuenta está desactivada. Contacta a un administrador';
-    }
-    this.guardarSesion(usuario.id);
-    return null;
   }
 
-  // Crea la cuenta con rol USUARIO e inicia sesion
-  registrar(nombre: string, correo: string, clave: string): void {
-    const nuevo = this.repo.crear({ nombre, correo, clave, rol: 'USUARIO' });
-    this.guardarSesion(nuevo.id);
+  // Crea la cuenta con rol USUARIO e inicia sesion. Devuelve un mensaje de error, o null si salio bien
+  async registrar(nombre: string, correo: string, clave: string): Promise<string | null> {
+    try {
+      const nuevo = await this.repo.crear({ nombre, correo, clave, rol: 'USUARIO' });
+      this.guardarSesion(nuevo.id);
+      return null;
+    } catch (error) {
+      return mensaje(error);
+    }
   }
 
   logout(): void {
@@ -64,38 +71,54 @@ export class AuthService {
   }
 
   // Paso 2: valida el codigo y cambia la contrasena
-  restablecerClave(correo: string, codigo: string, nuevaClave: string): string | null {
+  async restablecerClave(correo: string, codigo: string, nuevaClave: string): Promise<string | null> {
     const usuario = this.repo.buscarPorCorreo(correo);
     if (!usuario || this.codigos.get(usuario.correo) !== codigo) {
       return 'El código ingresado no es correcto';
     }
-    this.repo.actualizar(usuario.id, { clave: nuevaClave });
-    this.codigos.delete(usuario.correo);
-    return null;
-  }
-
-  actualizarPerfil(datos: { nombre: string; correo: string; biografia: string }): void {
-    const usuario = this.usuarioActual();
-    if (usuario) {
-      this.repo.actualizar(usuario.id, {
-        nombre: datos.nombre.trim(),
-        correo: datos.correo.trim().toLowerCase(),
-        biografia: datos.biografia.trim(),
-      });
+    try {
+      await this.repo.actualizar(usuario.id, { clave: nuevaClave });
+      this.codigos.delete(usuario.correo);
+      return null;
+    } catch (error) {
+      return mensaje(error);
     }
   }
 
-  // Devuelve un mensaje de error, o null si se cambio bien
-  cambiarClave(claveActual: string, nuevaClave: string): string | null {
+  async actualizarPerfil(datos: { nombre: string; correo: string; biografia: string }): Promise<string | null> {
     const usuario = this.usuarioActual();
     if (!usuario) {
       return 'No hay una sesión activa';
     }
-    if (usuario.clave !== claveActual) {
+    try {
+      await this.repo.actualizar(usuario.id, {
+        nombre: datos.nombre.trim(),
+        correo: datos.correo.trim().toLowerCase(),
+        biografia: datos.biografia.trim(),
+      });
+      return null;
+    } catch (error) {
+      return mensaje(error);
+    }
+  }
+
+  // Devuelve un mensaje de error, o null si se cambio bien
+  async cambiarClave(claveActual: string, nuevaClave: string): Promise<string | null> {
+    const usuario = this.usuarioActual();
+    if (!usuario) {
+      return 'No hay una sesión activa';
+    }
+    try {
+      await this.repo.autenticar(usuario.correo, claveActual);
+    } catch {
       return 'La contraseña actual no es correcta';
     }
-    this.repo.actualizar(usuario.id, { clave: nuevaClave });
-    return null;
+    try {
+      await this.repo.actualizar(usuario.id, { clave: nuevaClave });
+      return null;
+    } catch (error) {
+      return mensaje(error);
+    }
   }
 
   private guardarSesion(id: number | null): void {

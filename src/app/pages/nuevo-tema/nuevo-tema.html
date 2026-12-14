@@ -4,6 +4,11 @@
 
     <div class="card tarjeta">
       <div class="card-body p-4">
+        @if (error()) {
+          <div class="alert alert-danger py-2" role="alert">
+            <i class="bi bi-exclamation-triangle me-1"></i>{{ error() }}
+          </div>
+        }
         <form [formGroup]="form" (ngSubmit)="publicar()" novalidate>
           <div class="mb-3">
             <label for="categoriaId" class="form-label">Categoría</label>

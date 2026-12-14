@@ -98,6 +98,11 @@
     <div class="card tarjeta">
       <div class="card-body">
         <h3 class="h6 fw-bold">Escribe un comentario</h3>
+        @if (error()) {
+          <div class="alert alert-danger py-2" role="alert">
+            <i class="bi bi-exclamation-triangle me-1"></i>{{ error() }}
+          </div>
+        }
         <form [formGroup]="formComentario" (ngSubmit)="comentar()" novalidate>
           <textarea rows="3" class="form-control mb-1" formControlName="contenido" placeholder="¿Qué opinas?"
                     aria-label="Comentario"

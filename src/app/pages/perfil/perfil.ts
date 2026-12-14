@@ -25,6 +25,7 @@ export class Perfil {
   protected readonly colorAvatar = colorAvatar;
 
   protected readonly mensajePerfil = signal('');
+  protected readonly errorPerfil = signal('');
   protected readonly mensajeClave = signal('');
   protected readonly errorClave = signal('');
 
@@ -56,23 +57,29 @@ export class Perfil {
     { validators: camposIguales('clave', 'confirmarClave') },
   );
 
-  protected guardarPerfil(): void {
+  protected async guardarPerfil(): Promise<void> {
     if (this.formPerfil.invalid) {
       this.formPerfil.markAllAsTouched();
       return;
     }
-    this.auth.actualizarPerfil(this.formPerfil.getRawValue());
+    const error = await this.auth.actualizarPerfil(this.formPerfil.getRawValue());
+    if (error) {
+      this.errorPerfil.set(error);
+      this.mensajePerfil.set('');
+      return;
+    }
+    this.errorPerfil.set('');
     this.mensajePerfil.set('Tus datos se guardaron correctamente');
     setTimeout(() => this.mensajePerfil.set(''), 3000);
   }
 
-  protected cambiarClave(): void {
+  protected async cambiarClave(): Promise<void> {
     if (this.formClave.invalid) {
       this.formClave.markAllAsTouched();
       return;
     }
     const { claveActual, clave } = this.formClave.getRawValue();
-    const error = this.auth.cambiarClave(claveActual, clave);
+    const error = await this.auth.cambiarClave(claveActual, clave);
     if (error) {
       this.errorClave.set(error);
       this.mensajeClave.set('');

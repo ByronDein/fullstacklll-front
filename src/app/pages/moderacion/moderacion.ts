@@ -29,6 +29,7 @@ export class Moderacion {
   protected readonly pestana = signal<Pestana>('temas');
   protected readonly filtro = signal<Filtro>('todos');
   protected readonly seleccion = signal<Seleccion | null>(null);
+  protected readonly error = signal('');
 
   protected readonly formMotivo = this.fb.group({
     motivo: ['', [Validators.required, Validators.minLength(5), Validators.maxLength(150)]],
@@ -80,26 +81,34 @@ export class Moderacion {
     this.formMotivo.reset();
   }
 
-  protected confirmarBaneo(): void {
+  protected async confirmarBaneo(): Promise<void> {
     const seleccion = this.seleccion();
     if (this.formMotivo.invalid || !seleccion) {
       this.formMotivo.markAllAsTouched();
       return;
     }
     const motivo = this.formMotivo.controls.motivo.value;
-    if (seleccion.tipo === 'temas') {
-      this.foro.moderarTema(seleccion.id, true, motivo);
-    } else {
-      this.foro.moderarComentario(seleccion.id, true, motivo);
-    }
+    await this.ejecutar(() =>
+      seleccion.tipo === 'temas'
+        ? this.foro.moderarTema(seleccion.id, true, motivo)
+        : this.foro.moderarComentario(seleccion.id, true, motivo),
+    );
     this.cancelar();
   }
 
-  protected restaurar(tipo: Pestana, id: number): void {
-    if (tipo === 'temas') {
-      this.foro.moderarTema(id, false, '');
-    } else {
-      this.foro.moderarComentario(id, false, '');
+  protected async restaurar(tipo: Pestana, id: number): Promise<void> {
+    await this.ejecutar(() =>
+      tipo === 'temas' ? this.foro.moderarTema(id, false, '') : this.foro.moderarComentario(id, false, ''),
+    );
+  }
+
+  // ejecuta una accion y muestra el error del servidor si falla
+  private async ejecutar(accion: () => Promise<void>): Promise<void> {
+    try {
+      await accion();
+      this.error.set('');
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : 'Ocurrió un error inesperado');
     }
   }
 }

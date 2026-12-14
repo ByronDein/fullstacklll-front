@@ -1,4 +1,4 @@
-import { Component, inject, input, OnInit } from '@angular/core';
+import { Component, inject, input, OnInit, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ForoRepository } from '../../repositories/foro.repository';
@@ -20,6 +20,7 @@ export class NuevoTema implements OnInit {
   readonly categoria = input<string>();
 
   protected readonly categorias = this.foro.categorias;
+  protected readonly error = signal('');
 
   protected readonly form = this.fb.group({
     categoriaId: [0, [Validators.min(1)]],
@@ -34,14 +35,18 @@ export class NuevoTema implements OnInit {
     }
   }
 
-  protected publicar(): void {
+  protected async publicar(): Promise<void> {
     const usuario = this.auth.usuarioActual();
     if (this.form.invalid || !usuario) {
       this.form.markAllAsTouched();
       return;
     }
     const { categoriaId, titulo, contenido } = this.form.getRawValue();
-    const tema = this.foro.crearTema({ categoriaId: Number(categoriaId), titulo, contenido, autorId: usuario.id });
-    this.router.navigate(['/tema', tema.id]);
+    try {
+      const tema = await this.foro.crearTema({ categoriaId: Number(categoriaId), titulo, contenido, autorId: usuario.id });
+      this.router.navigate(['/tema', tema.id]);
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : 'Ocurrió un error inesperado');
+    }
   }
 }
