@@ -15,8 +15,45 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  calidad:
+    name: Unit tests (Karma + Jasmine) and Sonar analysis
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION }}
+      SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # falla si la cobertura baja del 80 % (ver karma.conf.js)
+      - name: Run unit tests with coverage
+        run: npm run test:ci
+
+      # solo corre cuando existen el token y la organizacion de SonarCloud
+      - name: Sonar analysis (SonarCloud)
+        if: ${{ env.SONAR_TOKEN != '' && env.SONAR_ORGANIZATION != '' }}
+        run: >-
+          npx sonar-scanner-npm
+          -Dsonar.host.url=https://sonarcloud.io
+          -Dsonar.organization="$SONAR_ORGANIZATION"
+          -Dsonar.projectKey="${SONAR_PROJECT_KEY:-${SONAR_ORGANIZATION}_fullstacklll-front}"
+
   deploy:
     name: Build image, push to ECR and deploy to EC2
+    needs: calidad
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
